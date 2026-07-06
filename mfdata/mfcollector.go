@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"os"
 	"time"
 
 	rrd "github.com/anbcorp/gwether/rrd"
@@ -12,8 +13,16 @@ import (
 
 const (
 	MF_API = "https://public-api.meteofrance.fr/public/DPObs/v1/station"
-	TOKEN  = "<redacted>"
 )
+
+var TOKEN string
+
+func init() {
+	TOKEN = os.Getenv("GWETHER_MF_TOKEN")
+	if TOKEN == "" {
+		log.Fatal("GWETHER_MF_TOKEN environment variable is not set")
+	}
+}
 
 type MFStation struct {
 	Id   int
