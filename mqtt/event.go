@@ -1,4 +1,4 @@
-package updater
+package mqtt
 
 import (
 	"strings"

@@ -7,18 +7,25 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 
 	// TODO: Get rid of this one ?
-	"github.com/anbcorp/gwether/updater"
+	"github.com/anbcorp/gwether/mfdata"
+	"github.com/anbcorp/gwether/mqtt"
+	"github.com/anbcorp/gwether/rrd"
+	"github.com/anbcorp/gwether/sched"
 	"github.com/anbcorp/gwether/util"
 	"github.com/sevlyar/go-daemon"
 )
 
-func run(broker, rrdDir, username, password string, debug bool) {
-	u := updater.New(broker, rrdDir, username, password, debug)
+// mfPollIntervalSeconds is how often MFCollector.Run() polls MeteoFrance stations
+const mfPollIntervalSeconds = 360
 
-	if err := u.Start(); err != nil {
+func run(broker string, rrdUpdater *rrd.RRDUpdater, username, password string, debug bool) {
+	upd := mqtt.New(broker, rrdUpdater, username, password, debug)
+
+	if err := upd.Start(); err != nil {
 		log.Fatalf("Failed to start updater: %v", err)
 	}
 
@@ -29,7 +36,7 @@ func run(broker, rrdDir, username, password string, debug bool) {
 	if debug {
 		log.Println("Shutting down gracefully...")
 	}
-	u.Stop()
+	upd.Stop()
 }
 
 func usage() {
@@ -79,6 +86,34 @@ func main() {
 		}
 		defer cntxt.Release()
 	}
+	var rrdUpdater *rrd.RRDUpdater
+	if *rrdDir == "" {
+		log.Fatal("RRD directory must be specified with --rrd")
+	} else {
+		rrdUpdater = rrd.NewRRDUpdater(*rrdDir)
+	}
 
-	run(*broker, *rrdDir, *username, *password, *debugFlag)
+	var mfTask sched.Task
+	if len(stationsFlag) > 0 {
+		stations := make([]int, len(stationsFlag))
+		log.Printf("Stations to collect: %v", stationsFlag)
+		for i, s := range stationsFlag {
+			id, err := strconv.Atoi(s)
+			if err != nil {
+				log.Fatalf("Invalid --mfstation value %q: %v", s, err)
+			}
+			stations[i] = id
+		}
+
+		mfc := mfdata.NewMFCollector(stations, rrdUpdater)
+		mfTask = sched.NewTask(mfPollIntervalSeconds, mfc.Run)
+		log.Printf("Starting MeteoFrance collector task with interval %d seconds", mfPollIntervalSeconds)
+		mfTask.Start()
+	}
+
+	run(*broker, rrdUpdater, *username, *password, *debugFlag)
+
+	if len(stationsFlag) > 0 {
+		mfTask.Stop()
+	}
 }
