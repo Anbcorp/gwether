@@ -14,6 +14,7 @@ import (
 
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 	// TODO: Get rid of this one ?
+	"github.com/anbcorp/gwether/util"
 	"github.com/sevlyar/go-daemon"
 	"github.com/ziutek/rrd"
 )
@@ -33,12 +34,11 @@ var (
 	debug      bool
 )
 
-//var nonASCIIOrUpperRegexp = regexp.MustCompile(`[^a-z0-9]+`)
-
+// var nonASCIIOrUpperRegexp = regexp.MustCompile(`[^a-z0-9]+`)
 func sanitize(s string) string {
 	s = strings.ToLower(s)
 	// TODO: Sanitize properly for 'correct' ascii filenames
-	//s = nonASCIIOrUpperRegexp.ReplaceAllString(s, "")
+	// s = nonASCIIOrUpperRegexp.ReplaceAllString(s, "")
 	if debug {
 		log.Printf("Sanitized model: %s", s)
 	}
@@ -74,7 +74,7 @@ func run(broker, rrdDir, username, password string) {
 		log.Println("Connecting to MQTT broker...")
 	}
 	opts := mqtt.NewClientOptions().AddBroker(broker)
-	opts.SetClientID("rrd-writer")
+	opts.SetClientID("gwether-dev")
 	opts.SetUsername(username)
 	opts.SetPassword(password)
 	client := mqtt.NewClient(opts)
@@ -92,6 +92,8 @@ func run(broker, rrdDir, username, password string) {
 	if debug {
 		log.Println("Subscribing to topic 'events'...")
 	}
+
+	// TODO: If server disappear, handle the reconnection
 	if token := client.Subscribe("rtl_433/cubieboard/events", 0, func(client mqtt.Client, msg mqtt.Message) {
 		if debug {
 			log.Printf("Received message: %s", string(msg.Payload()))
@@ -138,6 +140,7 @@ Options:
 }
 
 func main() {
+	var stationsFlag util.ArrayFlags
 	daemonize := flag.Bool("daemon", false, "Run as daemon")
 	debugFlag := flag.Bool("debug", false, "Enable debug logging")
 	broker := flag.String("broker", "tcp://localhost:1883", "MQTT broker address")
@@ -145,6 +148,9 @@ func main() {
 	username := flag.String("username", "", "MQTT username")
 	password := flag.String("password", "", "MQTT password")
 	help := flag.Bool("help", false, "Show help message")
+
+	flag.Var(&stationsFlag, "mfstation", "Add a MF station to collect, can be added multiple times")
+
 	flag.Usage = usage
 	flag.Parse()
 
@@ -158,11 +164,11 @@ func main() {
 	if *daemonize {
 		cntxt := &daemon.Context{
 			PidFileName: "rrd-writer.pid",
-			PidFilePerm: 0644,
+			PidFilePerm: 0o644,
 			LogFileName: "rrd-writer.log",
-			LogFilePerm: 0640,
+			LogFilePerm: 0o640,
 			WorkDir:     "./",
-			Umask:       027,
+			Umask:       0o27,
 		}
 
 		d, err := cntxt.Reborn()

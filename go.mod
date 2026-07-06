@@ -3,9 +3,10 @@ module github.com/anbcorp/gwether
 go 1.24.2
 
 require (
+	github.com/carlmjohnson/requests v0.24.3
 	github.com/eclipse/paho.mqtt.golang v1.5.0
 	github.com/sevlyar/go-daemon v0.1.6
-	github.com/ziutek/rrd v0.0.3
+	github.com/ziutek/rrd v0.0.4
 )
 
 require (
