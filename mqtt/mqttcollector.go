@@ -73,7 +73,7 @@ func (mc *MqttCollector) Start() error {
 		log.Println("Connecting to MQTT broker...")
 	}
 	opts := mqtt.NewClientOptions().AddBroker(mc.Broker)
-	opts.SetClientID("gwether-dev")
+	opts.SetClientID(mc.Username)
 	opts.SetUsername(mc.Username)
 	opts.SetPassword(mc.Password)
 	mc.client = mqtt.NewClient(opts)
