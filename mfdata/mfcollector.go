@@ -52,15 +52,15 @@ func NewMFCollector(stations []int, rrdUpdater *rrd.RRDUpdater) MFCollector {
 	return C
 }
 
-func (mfc MFCollector) getStationDataHour(stationID int, token string) MF_ObsHour {
+func (mfc MFCollector) getStationDataHour(stationID int, token string) (MF_ObsHour, error) {
 	return mfc.getStationData(stationID, "horaire", token)
 }
 
-func (mfc MFCollector) getStationData6min(stationID int, token string) MF_ObsHour {
+func (mfc MFCollector) getStationData6min(stationID int, token string) (MF_ObsHour, error) {
 	return mfc.getStationData(stationID, "infrahoraire-6m", token)
 }
 
-func (mfc MFCollector) getStationData(stationID int, apicall string, token string) MF_ObsHour {
+func (mfc MFCollector) getStationData(stationID int, apicall string, token string) (MF_ObsHour, error) {
 	var data []MF_ObsHour
 
 	//  'https://public-api.meteofrance.fr/public/DPObs/v1/station/horaire?id_station=44020001&format=json'
@@ -70,12 +70,16 @@ func (mfc MFCollector) getStationData(stationID int, apicall string, token strin
 		log.Printf("Error fetching data: %v", err)
 	}
 
-	return data[0]
+	return data[0], nil
 }
 
 func (mfc MFCollector) Run() {
 	for st := range mfc.Stations {
-		data := mfc.getStationData6min(mfc.Stations[st].Id, TOKEN)
+		data, err := mfc.getStationData6min(mfc.Stations[st].Id, TOKEN)
+		if err != nil {
+			log.Printf("Error fetching station data: %v", err)
+			continue
+		}
 		log.Print(mfc.Stations[st].Desc, data.ValidityTime, " - ", data.T-273.15)
 
 		rrdFileName := fmt.Sprintf("%s-%d.rrd", "MFStation", mfc.Stations[st].Id)
@@ -83,7 +87,7 @@ func (mfc MFCollector) Run() {
 
 		log.Printf("Updating RRD file: %s with temperature: %f at time: %s", rrdFileName, data.T-273.15, data.ValidityTime)
 		var validityTime time.Time
-		validityTime, err := time.Parse(time.RFC3339, data.ValidityTime)
+		validityTime, err = time.Parse(time.RFC3339, data.ValidityTime)
 		if err != nil {
 			log.Printf("Error parsing validity time: %v", err)
 			continue
