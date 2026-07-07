@@ -67,7 +67,7 @@ func (mfc MFCollector) getStationData(stationID int, apicall string, token strin
 	url := fmt.Sprintf("%s/%s?id_station=%d&format=json", MF_API, apicall, stationID)
 	err := requests.URL(url).Accept("application/json").Header("apikey", token).ToJSON(&data).Fetch(context.Background())
 	if err != nil {
-		log.Fatal("Error fetching data:", err)
+		log.Printf("Error fetching data: %v", err)
 	}
 
 	return data[0]
