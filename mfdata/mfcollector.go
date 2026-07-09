@@ -68,7 +68,8 @@ func (mfc MFCollector) getStationData(stationID int, apicall string, token strin
 	err := requests.URL(url).Accept("application/json").Header("apikey", token).ToJSON(&data).Fetch(context.Background())
 	if err != nil {
 		log.Printf("Error fetching data: %v", err)
-		return nil, err
+
+		return MF_ObsHour{}, err
 	}
 
 	return data[0], nil
