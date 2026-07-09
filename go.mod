@@ -1,6 +1,6 @@
 module github.com/anbcorp/gwether
 
-go 1.24.2
+go 1.24.1
 
 require (
 	github.com/carlmjohnson/requests v0.24.3

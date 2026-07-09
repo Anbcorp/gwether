@@ -28,4 +28,3 @@ data source temp_C (GAUGE, °C, range -99 to 99) with 60s step, and 5 RRAs:
 I use random 433MHz appliances that I gathered years ago, and read their values using a cubieboard, a RTL-SDR dongle and inject the values in a MQTT server. (not part of this project)
 
 This project however, can also get the temperatures from official MeteoFrance stations, using their public api.
-
